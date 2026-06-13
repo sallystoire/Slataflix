@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Slataflix"
+version = "1.0.0"
+id = "artifacts/slataflix"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20292
+
+[services.development]
+run = "pnpm --filter @workspace/slataflix run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/slataflix", "run", "build" ]
+publicDir = "artifacts/slataflix/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20292"
+BASE_PATH = "/"

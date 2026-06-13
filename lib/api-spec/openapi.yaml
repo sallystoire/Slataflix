@@ -1,22 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Slataflix API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Discord OAuth authentication
+  - name: content
+    description: Movies and series content
+  - name: user
+    description: User profile, preferences, watch history
+  - name: discord
+    description: Discord voice channel presence
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +30,364 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/discord/url:
+    get:
+      operationId: getDiscordAuthUrl
+      tags: [auth]
+      summary: Get Discord OAuth URL
+      responses:
+        "200":
+          description: OAuth URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUrl"
+
+  /auth/discord/callback:
+    get:
+      operationId: discordCallback
+      tags: [auth]
+      summary: Handle Discord OAuth callback
+      parameters:
+        - in: query
+          name: code
+          schema:
+            type: string
+          required: true
+        - in: query
+          name: state
+          schema:
+            type: string
+          required: false
+      responses:
+        "200":
+          description: Auth result with user and token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResult"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout current user
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /content/featured:
+    get:
+      operationId: getFeaturedContent
+      tags: [content]
+      summary: Get featured/hero content
+      responses:
+        "200":
+          description: Featured content list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Content"
+
+  /content/trending:
+    get:
+      operationId: getTrendingContent
+      tags: [content]
+      summary: Get trending content
+      responses:
+        "200":
+          description: Trending content
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Content"
+
+  /content/new-episodes:
+    get:
+      operationId: getNewEpisodes
+      tags: [content]
+      summary: Get recently added episodes
+      responses:
+        "200":
+          description: New episodes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Content"
+
+  /content/search:
+    get:
+      operationId: searchContent
+      tags: [content]
+      summary: Search content
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+          required: true
+        - in: query
+          name: type
+          schema:
+            type: string
+            enum: [movie, series, all]
+          required: false
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Content"
+
+  /content/{id}:
+    get:
+      operationId: getContent
+      tags: [content]
+      summary: Get content by ID
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: Content detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentDetail"
+        "404":
+          description: Not found
+
+  /content/{id}/episodes:
+    get:
+      operationId: fetchSeriesEpisodes
+      tags: [content]
+      summary: Get episodes for a series
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: Episodes list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Episode"
+
+  /content:
+    post:
+      operationId: createContent
+      tags: [content]
+      summary: Add new content (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Content"
+
+  /content/{id}/episodes/add:
+    post:
+      operationId: addEpisode
+      tags: [content]
+      summary: Add episode to a series
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EpisodeInput"
+      responses:
+        "201":
+          description: Episode added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Episode"
+
+  /user/progress:
+    get:
+      operationId: getWatchProgress
+      tags: [user]
+      summary: Get user watch progress/continue watching
+      responses:
+        "200":
+          description: Watch progress list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WatchProgress"
+
+  /user/progress/{contentId}:
+    put:
+      operationId: updateWatchProgress
+      tags: [user]
+      summary: Update watch progress for a content
+      parameters:
+        - in: path
+          name: contentId
+          schema:
+            type: string
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProgressInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchProgress"
+
+  /user/watchlist:
+    get:
+      operationId: getWatchlist
+      tags: [user]
+      summary: Get user watchlist
+      responses:
+        "200":
+          description: Watchlist
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Content"
+
+  /user/watchlist/{contentId}:
+    post:
+      operationId: addToWatchlist
+      tags: [user]
+      summary: Add content to watchlist
+      parameters:
+        - in: path
+          name: contentId
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+    delete:
+      operationId: removeFromWatchlist
+      tags: [user]
+      summary: Remove content from watchlist
+      parameters:
+        - in: path
+          name: contentId
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /user/preferences:
+    get:
+      operationId: getUserPreferences
+      tags: [user]
+      summary: Get user preferences
+      responses:
+        "200":
+          description: Preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserPreferences"
+    put:
+      operationId: updateUserPreferences
+      tags: [user]
+      summary: Update user preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserPreferencesInput"
+      responses:
+        "200":
+          description: Updated preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserPreferences"
+
+  /discord/voice-status:
+    get:
+      operationId: getVoiceStatus
+      tags: [discord]
+      summary: Check if user is in a voice channel in the guild
+      responses:
+        "200":
+          description: Voice status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VoiceStatus"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +398,346 @@ components:
       required:
         - status
 
+    AuthUrl:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+        - url
+
+    AuthResult:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required:
+        - token
+        - user
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        discordId:
+          type: string
+        username:
+          type: string
+        discriminator:
+          type: string
+        avatar:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - discordId
+        - username
+        - createdAt
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    Content:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [movie, series]
+        posterUrl:
+          type: ["string", "null"]
+        backdropUrl:
+          type: ["string", "null"]
+        year:
+          type: integer
+        rating:
+          type: ["number", "null"]
+        genres:
+          type: array
+          items:
+            type: string
+        seasons:
+          type: ["integer", "null"]
+        duration:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - description
+        - type
+        - year
+        - genres
+        - createdAt
+
+    ContentDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [movie, series]
+        posterUrl:
+          type: ["string", "null"]
+        backdropUrl:
+          type: ["string", "null"]
+        year:
+          type: integer
+        rating:
+          type: ["number", "null"]
+        genres:
+          type: array
+          items:
+            type: string
+        seasons:
+          type: ["integer", "null"]
+        duration:
+          type: ["integer", "null"]
+        videoUrl:
+          type: ["string", "null"]
+        trailerUrl:
+          type: ["string", "null"]
+        cast:
+          type: array
+          items:
+            type: string
+        episodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Episode"
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - description
+        - type
+        - year
+        - genres
+        - cast
+        - episodes
+        - createdAt
+
+    Episode:
+      type: object
+      properties:
+        id:
+          type: string
+        contentId:
+          type: string
+        season:
+          type: integer
+        episode:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        duration:
+          type: ["integer", "null"]
+        videoUrl:
+          type: ["string", "null"]
+        thumbnailUrl:
+          type: ["string", "null"]
+        airDate:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - contentId
+        - season
+        - episode
+        - title
+        - createdAt
+
+    ContentInput:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [movie, series]
+        posterUrl:
+          type: string
+        backdropUrl:
+          type: string
+        year:
+          type: integer
+        rating:
+          type: number
+        genres:
+          type: array
+          items:
+            type: string
+        seasons:
+          type: integer
+        duration:
+          type: integer
+        videoUrl:
+          type: string
+        trailerUrl:
+          type: string
+        cast:
+          type: array
+          items:
+            type: string
+      required:
+        - title
+        - description
+        - type
+        - year
+        - genres
+
+    EpisodeInput:
+      type: object
+      properties:
+        season:
+          type: integer
+        episode:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        duration:
+          type: integer
+        videoUrl:
+          type: string
+        thumbnailUrl:
+          type: string
+        airDate:
+          type: string
+      required:
+        - season
+        - episode
+        - title
+
+    WatchProgress:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        contentId:
+          type: string
+        episodeId:
+          type: ["string", "null"]
+        progressSeconds:
+          type: integer
+        durationSeconds:
+          type: integer
+        completed:
+          type: boolean
+        updatedAt:
+          type: string
+        content:
+          $ref: "#/components/schemas/Content"
+      required:
+        - id
+        - userId
+        - contentId
+        - progressSeconds
+        - durationSeconds
+        - completed
+        - updatedAt
+        - content
+
+    ProgressInput:
+      type: object
+      properties:
+        episodeId:
+          type: string
+        progressSeconds:
+          type: integer
+        durationSeconds:
+          type: integer
+        completed:
+          type: boolean
+      required:
+        - progressSeconds
+        - durationSeconds
+
+    UserPreferences:
+      type: object
+      properties:
+        userId:
+          type: string
+        language:
+          type: string
+        autoplay:
+          type: boolean
+        subtitles:
+          type: boolean
+        subtitleLanguage:
+          type: string
+        favoriteGenres:
+          type: array
+          items:
+            type: string
+      required:
+        - userId
+        - language
+        - autoplay
+        - subtitles
+        - subtitleLanguage
+        - favoriteGenres
+
+    UserPreferencesInput:
+      type: object
+      properties:
+        language:
+          type: string
+        autoplay:
+          type: boolean
+        subtitles:
+          type: boolean
+        subtitleLanguage:
+          type: string
+        favoriteGenres:
+          type: array
+          items:
+            type: string
+
+    VoiceStatus:
+      type: object
+      properties:
+        inVoice:
+          type: boolean
+        channelName:
+          type: ["string", "null"]
+        channelId:
+          type: ["string", "null"]
+        guildId:
+          type: string
+      required:
+        - inVoice
+        - guildId

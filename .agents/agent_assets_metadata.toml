@@ -1,0 +1,26 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "3vttVjT8DjgmxEt6qm-QK"
+uri = "file://artifacts/slataflix/src/assets/images/hero-1.png"
+type = "image"
+title = "Dark cinematic movie poster with yellow title"
+
+[[generated]]
+id = "MXRd6Rkn-WqX5IDdGPIsG"
+uri = "file://artifacts/slataflix/src/assets/images/poster-1.png"
+type = "image"
+title = "Moody series poster with purple glow"
+
+[[generated]]
+id = "7MDF6H6f-kBwxp7fnGr6z"
+uri = "file://artifacts/slataflix/src/assets/images/poster-2.png"
+type = "image"
+title = "Action movie poster with yellow explosion"
+
+[[generated]]
+id = "_13Rl04g2Kr25DBSoQR-4"
+uri = "file://artifacts/slataflix/src/assets/images/backdrop-1.png"
+type = "image"
+title = "Cinematic wide backdrop"
